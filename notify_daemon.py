@@ -12,6 +12,7 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 PORT = int(os.environ.get("NOTIFY_PORT", "9876"))
+TOKEN = os.environ.get("NOTIFY_TOKEN", "")
 
 SOUND_NOTIFY = "/usr/share/sounds/freedesktop/stereo/message.oga"
 SOUND_STOP = "/usr/share/sounds/freedesktop/stereo/complete.oga"
@@ -55,7 +56,18 @@ class HookHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"ok":true}')
 
+    def _authorized(self) -> bool:
+        if not TOKEN:
+            return True
+        auth = self.headers.get("Authorization", "")
+        return auth == f"Bearer {TOKEN}"
+
     def do_POST(self):
+        if not self._authorized():
+            self.send_response(401)
+            self.end_headers()
+            return
+
         data = read_body(self)
 
         if self.path == "/notify":

@@ -11,12 +11,13 @@ set -euo pipefail
 
 HOST="${1:-}"
 PORT="${2:-9876}"
+TOKEN="${3:-}"
 
 if [[ -z "$HOST" ]]; then
-    echo "Usage: $0 <daemon-host> [port]" >&2
+    echo "Usage: $0 <daemon-host> [port] [token]" >&2
     echo "  Example: $0 localhost" >&2
-    echo "  Example: $0 fedora.tailcXXXX.ts.net" >&2
-    echo "  Example: $0 100.64.0.5" >&2
+    echo "  Example: $0 fedora.tailcXXXX.ts.net 9876 \$(cat ~/.config/claude-notify/token)" >&2
+    echo "  Example: $0 100.64.0.5 9876 mytoken" >&2
     exit 1
 fi
 
@@ -44,8 +45,12 @@ else
 fi
 
 # Build the hook command (curl, silent, non-blocking, reads stdin)
-CURL_CMD_NOTIFY="curl -sf --max-time 3 -X POST ${BASE_URL}/notify -H 'Content-Type: application/json' -d @- || true"
-CURL_CMD_STOP="curl -sf --max-time 3 -X POST ${BASE_URL}/stop -H 'Content-Type: application/json' -d @- || true"
+AUTH_HEADER=""
+if [[ -n "$TOKEN" ]]; then
+    AUTH_HEADER=" -H 'Authorization: Bearer ${TOKEN}'"
+fi
+CURL_CMD_NOTIFY="curl -sf --max-time 3 -X POST ${BASE_URL}/notify -H 'Content-Type: application/json'${AUTH_HEADER} -d @- || true"
+CURL_CMD_STOP="curl -sf --max-time 3 -X POST ${BASE_URL}/stop -H 'Content-Type: application/json'${AUTH_HEADER} -d @- || true"
 
 # Merge hooks into existing settings using python3
 python3 - "$SETTINGS" "$CURL_CMD_NOTIFY" "$CURL_CMD_STOP" "$existing" <<'PYEOF'

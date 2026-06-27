@@ -8,6 +8,7 @@ Type=simple
 ExecStart=/usr/bin/python3 %h/projects/claude-notify/notify_daemon.py
 Restart=on-failure
 RestartSec=5
+Environment=NOTIFY_TOKEN=
 Environment=DISPLAY=:0
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/%U/bus
 
