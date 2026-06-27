@@ -9,7 +9,7 @@ When Claude Code finishes a task or needs input, you get a GNOME notification ba
 A small Python HTTP daemon runs on your local display machine. Claude Code hooks on any machine POST to it when events fire. Works over [Tailscale](https://tailscale.com/) so remote machines can reach your desktop.
 
 ```
-node804 (SSH) ──── Tailscale ──→ fedora-desktop:9876 ──→ notify-send + paplay
+node804 (SSH) ──── Tailscale ──→ artix:9876 ──→ notify-send + paplay
 ```
 
 ## Requirements
