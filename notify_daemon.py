@@ -12,7 +12,22 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 PORT = int(os.environ.get("NOTIFY_PORT", "9876"))
-TOKEN = os.environ.get("NOTIFY_TOKEN", "")
+
+# Allow localhost and any Tailscale CGNAT address (100.64.0.0/10)
+_TS_BASE = (100 << 24) | (64 << 16)
+_TS_MASK = 0xFFC00000
+
+def _allowed(ip: str) -> bool:
+    if ip in ("127.0.0.1", "::1"):
+        return True
+    try:
+        parts = [int(x) for x in ip.split(".")]
+        if len(parts) != 4:
+            return False
+        packed = (parts[0] << 24) | (parts[1] << 16) | (parts[2] << 8) | parts[3]
+        return (packed & _TS_MASK) == _TS_BASE
+    except ValueError:
+        return False
 
 SOUND_NOTIFY = "/usr/share/sounds/freedesktop/stereo/message.oga"
 SOUND_STOP = "/usr/share/sounds/freedesktop/stereo/complete.oga"
@@ -56,15 +71,9 @@ class HookHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b'{"ok":true}')
 
-    def _authorized(self) -> bool:
-        if not TOKEN:
-            return True
-        auth = self.headers.get("Authorization", "")
-        return auth == f"Bearer {TOKEN}"
-
     def do_POST(self):
-        if not self._authorized():
-            self.send_response(401)
+        if not _allowed(self.client_address[0]):
+            self.send_response(403)
             self.end_headers()
             return
 
