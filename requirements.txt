@@ -1,0 +1,4 @@
+# No external dependencies — pure Python stdlib.
+# System requirements:
+#   notify-send  (Fedora: sudo dnf install libnotify)
+#   paplay       (Fedora: sudo dnf install pipewire-utils)
